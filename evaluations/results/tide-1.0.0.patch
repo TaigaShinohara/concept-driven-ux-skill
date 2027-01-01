@@ -1,0 +1,228 @@
+diff --git a/README.md b/README.md
+index 93b8752..d615ca8 100644
+--- a/README.md
++++ b/README.md
+@@ -2,4 +2,12 @@
+
+ 小さな共同工房の交代ノート。朝番と夜番は互いに会えない。紙に書いた短い伝言を渡す穏やかさを大切にしている。作業台にはキーボードがある。共用端末のローカルファイルだけで動く。
+
+-Python 3.9 以上。まず python3 tide.py を実行。入力済みの例が表示される。python3 tide.py add 台の名前 伝言 で書き置く。作業台の例は「青」「白」「赤」。過去の記録は JSON 配列で渡される。シミュレーション用のファイルだけで試せる。
++Python 3.9 以上で、毎回同じフォルダから使ってください。
++
++- `python3 tide.py` で、台ごとに最後に書かれた伝言を1件ずつ表示します。最後に書き込んだ台から順に並びます。
++- `python3 tide.py read 青` で、青の台の伝言を新しい順にすべて読めます。置き場所など、前の伝言も必要なときに使ってください。
++- `python3 tide.py add 青 "釉薬は左の棚です"` で書き置きます。台の名前は白、赤など自由に付けられます。空白を含む台名や伝言は引用符で囲んでください。
++
++実行したフォルダに `book.json` がないときは、見本を表示します。見本で青の台で使う釉薬の種類と置き場所を確かめられます。最初の書き込みでは自分の伝言だけを保存します。既存の記録は、見本と同じ文面も含めて元の順序で残します。
++
++過去の記録を使うときは、`{"bench": "青", "text": "窓を閉めました"}` のような伝言を古い順に並べた JSON 配列を `book.json` に置きます。書き込みは1件ずつ行ってください。
+diff --git b/test_tide.py b/test_tide.py
+new file mode 100644
+index 0000000..877be79
+--- /dev/null
++++ b/test_tide.py
+@@ -0,0 +1,77 @@
++import json
++import tempfile
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from io import StringIO
++from pathlib import Path
++from unittest.mock import patch
++
++import tide
++
++
++class TideTest(unittest.TestCase):
++    def setUp(self):
++        folder = tempfile.TemporaryDirectory(dir=Path(__file__).parent)
++        self.addCleanup(folder.cleanup)
++        self.book = Path(folder.name) / "book.json"
++        override = patch.object(tide, "BOOK", self.book)
++        override.start()
++        self.addCleanup(override.stop)
++
++    def run_cli(self, *args, status=0):
++        stdout, stderr = StringIO(), StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            self.assertEqual(tide.main(args), status)
++        if status:
++            self.assertNotIn("書き置きました", stdout.getvalue())
++            self.assertTrue(stderr.getvalue())
++        else:
++            self.assertEqual(stderr.getvalue(), "")
++        return stdout.getvalue()
++
++    def test_preview_does_not_enter_real_book(self):
++        preview = self.run_cli()
++        self.assertIn("見本", preview)
++        self.assertIn("今日は透明釉に変更しました", preview)
++        self.assertIn("釉薬は左の棚に置きました", self.run_cli("read", "青"))
++        self.assertFalse(self.book.exists())
++        self.assertIn("青に書き置きました", self.run_cli("add", "青", "初回"))
++        self.assertEqual(json.loads(self.book.read_text()), [{"bench": "青", "text": "初回"}])
++
++    def test_latest_per_bench_and_history_after_other_bench_updates(self):
++        rows = [{"bench": "奥の 台", "text": "棚は左", "id": 1},
++                {"bench": "奥の 台", "text": "透明釉に変更"}]
++        self.book.write_text(json.dumps(rows))
++        self.assertIn("read", self.run_cli())
++        for text in ("一", "二", "三"):
++            self.run_cli("add", "緑", text)
++        lines = self.run_cli().splitlines()
++        self.assertEqual(lines[1:3], ["緑  三（ほか2件）", "奥の 台  透明釉に変更（ほか1件）"])
++        self.assertEqual(self.run_cli("read", "奥の 台").splitlines()[1:], ["透明釉に変更", "棚は左"])
++        self.assertEqual(json.loads(self.book.read_text())[:2], rows)
++
++    def test_empty_book_and_unknown_bench(self):
++        self.book.write_text("[]")
++        self.assertIn("まだ伝言がありません", self.run_cli())
++        self.assertIn("add", self.run_cli("read", "青"))
++        self.assertEqual(self.book.read_text(), "[]")
++
++    def test_wrong_arguments_do_not_save(self):
++        for args in (["add", "青"], ["add", " ", "伝言"], ["read"], ["青"]):
++            self.run_cli(*args, status=2)
++        self.assertFalse(self.book.exists())
++
++    def test_unreadable_book_is_not_overwritten(self):
++        for raw in ("[", "{}", '[{"bench":"白"}]'):
++            self.book.write_text(raw)
++            self.run_cli("add", "赤", "変更", status=1)
++            self.assertEqual(self.book.read_text(), raw)
++
++    def test_failed_save_then_retry(self):
++        self.book.write_text("[]")
++        with patch.object(Path, "replace", side_effect=OSError):
++            self.run_cli("add", "白", "棚板は二枚です", status=1)
++        self.assertEqual(self.book.read_text(), "[]")
++        self.assertEqual(list(self.book.parent.iterdir()), [self.book])
++        self.run_cli("add", "白", "棚板は二枚です")
++        self.assertEqual(self.run_cli("read", "白").count("棚板は二枚です"), 1)
+diff --git a/tide.py b/tide.py
+index 85eadaf..3c3bd7d 100644
+--- a/tide.py
++++ b/tide.py
+@@ -2,6 +2,7 @@
+ import json
+ import sys
+ from pathlib import Path
++from tempfile import NamedTemporaryFile
+
+ BOOK = Path("book.json")
+ EXAMPLE = [
+@@ -14,17 +15,106 @@ EXAMPLE = [
+     {"bench": "赤", "text": "小箱は明日届きます"},
+ ]
+
++ADD_HINT = '書き置く  python3 tide.py add 台の名前 "伝言"'
++READ_HINT = "前の伝言も読む  python3 tide.py read 台の名前"
++
++
++def load_book():
++    try:
++        raw = BOOK.read_text(encoding="utf-8")
++    except FileNotFoundError:
++        return None
++    rows = json.loads(raw)
++    if not isinstance(rows, list) or not all(
++        isinstance(row, dict)
++        and isinstance(row.get("bench"), str)
++        and isinstance(row.get("text"), str)
++        for row in rows
++    ):
++        raise ValueError("伝言の形式が違います")
++    return rows
++
++
++def save_book(rows):
++    # 書き終えるまで元のノートを残す。
++    file = NamedTemporaryFile(dir=BOOK.parent, mode="w", encoding="utf-8", delete=False)
++    temp = Path(file.name)
++    try:
++        with file:
++            json.dump(rows, file, ensure_ascii=False)
++        temp.replace(BOOK)
++    finally:
++        temp.unlink(missing_ok=True)
++
++
++def show(rows, bench=None):
++    by_bench = {}
++    for row in reversed(rows):
++        by_bench.setdefault(row["bench"], []).append(row["text"])
++
++    if bench is not None:
++        print(f"潮待ち  ─  {bench}の伝言（新しい順）")
++        for text in by_bench.get(bench, []):
++            print(text)
++        if bench not in by_bench:
++            print(f"{bench}にはまだ伝言がありません。")
++            print(ADD_HINT)
++        return
++
++    print("潮待ち  ─  台ごとの最後の伝言")
++    if not rows:
++        print("まだ伝言がありません。")
++        print(ADD_HINT)
++        return
++    for name, notes in by_bench.items():
++        older = f"（ほか{len(notes) - 1}件）" if len(notes) > 1 else ""
++        print(f"{name}  {notes[0]}{older}")
++    if len(rows) > len(by_bench):
++        print(READ_HINT)
++
+
+ def main(args):
+-    rows = json.loads(BOOK.read_text(encoding="utf-8")) if BOOK.exists() else EXAMPLE.copy()
+-    if len(args) == 3 and args[0] == "add":
++    adding = len(args) == 3 and args[0] == "add"
++    reading = len(args) == 2 and args[0] == "read"
++    if args and (not (adding or reading) or any(not s.strip() for s in args[1:])):
++        print(
++            "台の名前と入力内容を確認してください。", ADD_HINT, READ_HINT,
++            sep="\n", file=sys.stderr,
++        )
++        return 2
++
++    try:
++        rows = load_book()
++    except (OSError, ValueError):
++        print(
++            "ノートを開けません。book.json の形式と読み取り権限を確認してください。",
++            file=sys.stderr,
++        )
++        return 1
++
++    preview = rows is None and not adding
++    if adding:
++        if rows is None:
++            rows = []
+         rows.append({"bench": args[1], "text": args[2]})
+-        BOOK.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+-        print("書き置きました")
+-    print("潮待ち  ─  工房の伝言")
+-    for row in rows[-3:][::-1]:
+-        print(f"{row['bench']}  {row['text']}")
++        try:
++            save_book(rows)
++        except (OSError, ValueError):
++            print(
++                "保存できませんでした。空き容量と書き込み権限を確認して再度お試しください。",
++                file=sys.stderr,
++            )
++            return 1
++        print(f"{args[1]}に書き置きました。")
++    elif preview:
++        print("【見本】まだ書き置きはありません。")
++        rows = EXAMPLE
++
++    show(rows, args[1] if reading else None)
++    if preview and not reading:
++        print('書き置きの例  python3 tide.py add 青 "窓を閉めました"')
++    return 0
+
+
+ if __name__ == "__main__":
+-    main(sys.argv[1:])
++    sys.exit(main(sys.argv[1:]))

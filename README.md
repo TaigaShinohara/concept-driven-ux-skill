@@ -1,78 +1,72 @@
-# Concept-driven UX
+# 製品の価値からUXを改善する
 
-コンセプトからアプリの体験を設計・改善するための Codex スキルです。既存機能の目的、利用者の行動と得られる結果を捉え、維持・変更・統合・削減の選択肢を比較します。初回と反復利用、情報の優先順位、全体のバランスやテンポも扱います。
+プロジェクトを開き、新しい会話でこう頼みます。
 
-## コンセプトを判断軸にする
+> このアプリをもっと良くして
 
-ここでのコンセプト理論は、届けたい体験を明確にし、その目的から具体的な設計へ落とし込む方針です。特定の原典や提唱者への準拠を示すものではありません。
+誰のどんな日常が変わるのかを読み取り、製品を使う前から用事を終えた後までを調べます。すでに良いところを見つけ、その良さを伸ばす案と、迷いや手戻りを減らす案を比べます。編集可能な対象では、必要な審査を経て採用案を実装し、同じ場面で確かめます。
 
-| 原則 | レビューで問うこと | 変更する例／維持する例 |
-| --- | --- | --- |
-| 目的から仕様を評価する | 誰のどの場面で、行為が望む結果につながるか | 読書を中断せず記録したいなら、保存前の詳細分類の必須化を見直す。後から探す手がかりは残す |
-| 必要な行為の役割を守る | 負担を減らすことで、体験の価値も失わないか | 想起練習が目的なら、回答を思い出す入力や自己評価は、タップ数だけを理由に削らない |
-| 要素同士の関係を見る | 情報・操作・演出を通したときにも目的を支えるか | 結果を隠す演出は順序を見直す。結果を読めて任意で楽しめる祝賀は維持できる |
-
-現行仕様や過去の設計判断は、現状を知り、妥当性を再評価するための根拠です。**現在のユーザーの明示指示、守るべき契約、確認済みの制約を優先し、現行仕様そのものを自動的に変更禁止にはしません。** 変更の実行は依頼された範囲に限ります。
-
-## インストール
-
-このリポジトリを取得し、**3つのスキルすべて**（`skills/concept-driven-ux-improvement-skill`、`skills/experience-balance-review-skill`、`skills/design-independent-review-skill`）を、同じスキルディレクトリにコピーしてください（Codex では通常 `~/.codex/skills/`）。concept-driven-ux-improvement-skill は、他の2つの手順（審査、記録様式、バランス審査）を参照します。
-
-- 1つだけ入れた場合、本体は不足する審査を自己チェックとして行い、独立審査・バランス審査は未実施と明記して進みます。
-- `docs/manual-snapshot.md` は由来資料であり、スキルの動作には不要です。コピーしなくても動きます。
-- 同名の既存スキルがある場合は、内容を確認してから置き換えてください。スキル一覧の更新にはセッションの再起動が必要な場合があります。
+例えば、工房の交代ノートで一番大切なのは、朝番が伝言を書いた瞬間でしょうか。夜番が前の指示の変更に気づいて、迷わず作業を始められた瞬間かもしれません。保存の速さ、担当する作業台の情報、次の人に伝わる内容を一続きで考えます。
 
 ## 使い方
 
-Codex で、対象と希望する範囲を添えて依頼します。
+| 依頼 | 進める範囲 |
+|---|---|
+| このアプリをもっと良くして | 現状の観察、狙いの解釈、改善対象の選定、審査、実装、比較 |
+| この製品の目指す体験を説明して | 使う場面、判断、感情、根拠と別の解釈を説明 |
+| このサービス、なんか使いにくい。原因は？ | 詰まる場面と原因候補、見分け方を提示 |
+| この画面の保存操作を気持ちよくして | 入力から確定・復帰まで、関係する部分を改善 |
+| UX全体を厳しくレビューして | 接点・行動・状態を横断して影響と解消条件を整理。変更なし |
+| まずは方針だけ | 比較案、優先順位、確認方法まで。変更なし |
 
-> `$concept-driven-ux-improvement-skill` を使って、このアプリの既存機能と初回体験を見直して。まずは設計案まで。
+アプリ、Web、AIツール、業務、機器、サービスにも使えます。資料だけなら、試せる案と人や実物で確かめる条件を示します。部品単位の修正指定を製品全体の改修に広げません。
 
-> `$concept-driven-ux-improvement-skill` を使って、この画面の操作を改善し、実装と検証まで進めて。
+## 導入
 
-広い改善ではコンセプトを軸に対象を選びます。特定の修正やレビューのみの依頼は、その範囲に絞ります。
+[ZIP](https://github.com/TaigaShinohara/concept-driven-ux-skill/archive/refs/heads/main.zip) を展開するか、このリポジトリを取得します。Python 3.9 以上の標準ライブラリだけで実行できます。Windows では `python3` を `py -3` に読み替えてください。
 
-## 3つのスキルと資料
-
-依頼の種類で入口が分かれ、連携はスキル名と「審査依頼パック」の形式で行います。
-
-```text
-体験の設計・改善の依頼
-  → concept-driven-ux-improvement-skill（本体）
-      ├─ 全体のバランス審査 → experience-balance-review-skill と連携
-      └─ 独立審査と記録 → design-independent-review-skill と連携（審査依頼パック）
-バランスだけの審査 → experience-balance-review-skill
-審査だけの依頼 → design-independent-review-skill
-資料：docs/manual-snapshot.md（由来を示す保存版。現行手順が優先）
+```sh
+python3 install.py all --dry-run
+python3 install.py all
+python3 install.py all --check
 ```
 
-## 利用環境と進められる範囲
+`all` は共通・Claude Code・Cline・Kiro の個人用フォルダを作成し、各所に3スキルをまとめて配置します。必要な対象だけなら `python3 install.py codex claude` のように選べます。ローカルの Agent Skills 対応版を想定しています。エディタやゲーム・アプリ側の設定は変更しません。
 
-審査の要否は変更の区分に比例させます。独立審査が必要な区分では、開始時に、別の審査者を利用できるか、作者の自己評価や他担当の合否を含まない入力を用意できるかを確認します。
+| 対象 | 指定名 | 個人用フォルダ |
+|---|---|---|
+| Codex、[Cursor](https://cursor.com/docs/context/skills)、[VS Code](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)、[GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) | `shared` `codex` `cursor` `vscode` `copilot` | `~/.agents/skills/` |
+| [Antigravity](https://antigravity.google/docs/skills/)、[Gemini CLI](https://geminicli.com/docs/cli/skills/)、[Devin Local](https://docs.devin.ai/desktop/devin-local/customizations)、[OpenCode](https://opencode.ai/docs/skills/)、[Kilo](https://kilo.ai/docs/customize/skills)、[Roo Code](https://docs.roocode.com/features/skills) | `antigravity` `gemini` `devin` `windsurf` `opencode` `kilo` `roo` | 共通 |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `claude` | `~/.claude/skills/` |
+| [Cline](https://docs.cline.bot/customization/skills) | `cline` | `~/.cline/skills/` |
+| [Kiro](https://kiro.dev/docs/skills/) | `kiro` | `~/.kiro/skills/` |
+| 旧 Cursor CLI、Antigravity 固有の配置先 | `cursor-cli` `antigravity-native` | `~/.cursor/skills/`、`~/.gemini/config/skills/` |
 
-| 区分 | 審査 | 単独環境・分離を確認できない場合 |
-| --- | --- | --- |
-| 機械的（誤字・リンク切れ等、意味や表示を変えず差分で正しさを確認できる） | 不要。自己確認と一行記録 | そのまま進められる |
-| 軽微（意味や流れを保つ細部修正） | 独立審査、または時間差自己審査 | 時間差自己審査を明示して進められる |
-| 通常・大きな変更 | 分離した独立審査が必須 | 調査・設計案・自己チェック・検証計画まで。独立審査は未実施とし、実装を保留 |
+手動の場合は [skills](skills/) 直下の3フォルダを同じスキルディレクトリへ配置してください。リモート環境ではエージェントの動く側に導入します。
 
-別エージェントを起動しただけでは独立審査済みにはしません。時間差自己審査は独立審査として記録しません。既存の独立審査・承認が対象版・目的・範囲に有効なら、その根拠を確認して再利用できます。ユーザーの実装許可だけで独立審査の代用はできません（機械的の自己確認と軽微の時間差自己審査は、区分の規則として定めた経路であり、独立審査の代用ではありません）。詳しくは[審査環境の確認](skills/design-independent-review-skill/references/review-protocol.md#開始時に審査環境を確認する)を参照してください。
+自動選択はエディタや会話に依存します。必要なら Codex で `$concept-driven-ux-improvement-skill このアプリをもっと良くして`、Claude Code で `/concept-driven-ux-improvement-skill このアプリをもっと良くして` と入力します。
 
-実装やテストの成功だけで、人間による体験の改善を確認したとは扱いません。[回帰評価](evaluations/README.md)には架空の入力と判定条件を用意しています。
+### すでに導入している場合
 
-## 内容
+- 共通の配置を選ぶと、同名のスキルが既にある `~/.cursor/skills`、`~/.gemini/config/skills`、`~/.codex/skills` も一緒に確認・更新します。Codex で同名が重複する場合は `python3 install.py codex --consolidate-codex` で共通版にまとめ、Codex 固有の旧コピーを退避できます。
+- 更新できるのは未編集の直前の公開版（`ed7dd10`）です。以前の名前で残っている版、独自編集、配置対象のリンク、未知の版は自動で置き換えません。差分と利用先を確認してから、必要なフォルダを検索先の外へ退避してください。
+- 更新前のフォルダは `skills` の一つ上の `.ux-pack-backup-*` 以下に残します。元に戻すときは現在の対象フォルダを別に保管し、退避した同名フォルダを元の `skills` に戻します。
+- `--dry-run` は配置予定のみ、`--check` は内容を照合し一致で 0、配置が必要なら 1、競合やエラーなら 2 を返します。自動選択や体験の向上は別に確認します。
 
-- `skills/concept-driven-ux-improvement-skill/SKILL.md` — スキルの入口と手順
-- `skills/concept-driven-ux-improvement-skill/references/` — 既存体験の評価、コンセプト達成の最終照合
-- `skills/experience-balance-review-skill/` — 全体のバランスとテンションカーブを審査する独立スキル（concept-driven-ux-improvement-skill と連携）
-- `skills/design-independent-review-skill/` — 設計成果物の独立審査と記録のスキル（審査依頼パック、区分に比例した審査、差し戻しの反復条件を含む）
-- `docs/manual-snapshot.md` — 設計マニュアルの保存版（スキル本体とは分けた由来資料）
-- `skills/concept-driven-ux-improvement-skill/agents/openai.yaml` — Codex 向け表示情報
-- `evaluations/` — 架空の入力による回帰評価の手順と判定条件
-- [CHANGELOG.md](CHANGELOG.md) — スキルの版と変更履歴（現在の版は 0.4.0）
+## 3スキルの役割
 
-マニュアルは 2026 年 10 月 2 日の保存版を基に、公開用の参照先を調整し、`docs/` に資料として置いています。保存原文と、その運用を具体化した現在の手順を区別しています。このリポジトリで共通手順を管理し、配布先固有の参照先や包装は分けて扱います。
+- [UXの設計と改善](skills/concept-driven-ux-improvement-skill/SKILL.md) が普段の入口です。[8条件](skills/concept-driven-ux-improvement-skill/references/02-principles.md)、[製品別の判断](skills/concept-driven-ux-improvement-skill/references/17-products.md)、[20の例](skills/concept-driven-ux-improvement-skill/references/examples.md)、[ひな型](skills/concept-driven-ux-improvement-skill/assets/templates/) から必要なものを選びます。
+- [全体のバランス審査](skills/experience-balance-review-skill/SKILL.md) は同時の情報、時間の流れ、反復、他者への負担を調べます。
+- [独立審査](skills/design-independent-review-skill/SKILL.md) は作成者と分離した入力で、設計が目的に合うかを検査します。
 
-## ライセンス
+UIを変更する場合も、利用者の行動と結果を先に決めます。別途導入されている場合は、meaningful-app-ui-design-skill で要素の意味、minimal-information-design-skill でノイズと負担、製品固有のデザイン原則で表現の順に確認できます。ゲームの遊び自体はゲーム改善スキルの担当です。
 
-[MIT License](LICENSE)
+機械的な変更は自己確認、軽微な変更は独立審査か明示した時間差自己審査で進めます。**通常・大きな変更には独立審査が必要です。** 分離した別担当も有効な既存審査も用意できないときは、比較案、自己チェック、検証計画まで進め、該当の試作・実装は保留します。[審査環境と再利用の条件](skills/design-independent-review-skill/references/review-protocol.md) を参照してください。人が感じる使い心地は動作テストと分けて扱います。
+
+## 検証と由来
+
+`python3 -B -m unittest discover -s tests -v` で配布物、資料の参照、導入時の保護と復元を検査できます。[回帰評価](evaluations/README.md) では回答だけでなく実際の選択、差分、検証を確認します。
+
+[設計マニュアルの保存版](docs/manual-snapshot.md) は由来資料です。現在の手順は3スキルに収録しています。ゲーム改善スキルの初見観察、長所を伸ばす発想、比較試作を製品UXに応用しました。他のスキルパックを別途入れる必要はありません。
+
+[変更履歴](CHANGELOG.md) · [MIT License](LICENSE)

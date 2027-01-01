@@ -1,4 +1,7 @@
 interface:
-  display_name: "コンセプトを軸にしたUX設計"
-  short_description: "コンセプトから既存機能と全体のバランス・テンションカーブを評価し、比較して磨く"
-  default_prompt: "$concept-driven-ux-improvement-skill を使って、既存機能の役割・内容・行為と同じレイヤーの要素間のバランスをコンセプトから評価し、選択肢と優先順位を比較して、依頼範囲に応じた改良と確認を進めて。"
+  display_name: "プロダクトの価値からUXを改善"
+  short_description: "利用場面から製品の価値を読み解き、改善案を比較して実装・検証する"
+  default_prompt: "$concept-driven-ux-improvement-skill このアプリをもっと良くして。"
+
+policy:
+  allow_implicit_invocation: true
