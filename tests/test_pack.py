@@ -16,7 +16,7 @@ class Pack(unittest.TestCase):
         self.assertEqual(set(expected), set(install.PREVIOUS))
         self.assertEqual(set(expected), {p.parent.name for p in install.SOURCE.glob("*/SKILL.md")})
 
-    def test_discovery(self):
+    def test_discovery_metadata_only(self):
         for skill in install.SOURCE.glob("*/SKILL.md"):
             with self.subTest(name=skill.parent.name):
                 _, front, _ = skill.read_text(encoding="utf-8").split("---", 2)

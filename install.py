@@ -14,6 +14,11 @@ PREVIOUS = {
     "experience-balance-review-skill": "d7a934ed9691954de3bd9a9b4ab52489a1da766d08d95618359d2b98eefddfb8",
     "design-independent-review-skill": "56823b555631efc2718cc2cd72e8dd658d64ddcd1476b021838954ce27cc81b1",
 }
+V1 = {
+    "concept-driven-ux-improvement-skill": "7c217e81cfc3524a48f6416545ee6fb6ff64b69d900be3e348a5f1442473022f",
+    "experience-balance-review-skill": "d3b1d6f8d2e7feb38a500ad069f154ce1cfe39e070a06cddda6dbe83d7630e71",
+    "design-independent-review-skill": "cd17aeb488eff820f79ba29eb627a8590284fb978353bb87933561bab9b593c1",
+}
 OLD_NAMES = ("concept-driven-ux", "experience-balance", "independent-review")
 SHARED = (
     "shared",
@@ -86,9 +91,19 @@ def state(path, expected):
     if not path.exists():
         return None
     digest = fingerprint(snapshot(path))
-    if digest not in (PREVIOUS[path.name], expected[path.name]):
+    if digest not in (PREVIOUS[path.name], V1[path.name], expected[path.name]):
         raise ValueError(f"独自編集または未対応の版です。差分を確認してください {path}")
     return digest
+
+
+def checked_folder(home, root):
+    folder = home / root / "skills"
+    parent = home
+    for component in folder.relative_to(home).parts:
+        parent /= component
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            raise ValueError(f"配置先のリンクまたはファイルを確認してください {parent}")
+    return folder
 
 
 def plan_install(home, editors, expected, consolidate):
@@ -97,19 +112,33 @@ def plan_install(home, editors, expected, consolidate):
         roots.update((".agents", ".claude", ".cline", ".kiro"))
     if consolidate and ".agents" not in roots:
         raise ValueError("Codex の統合には shared または codex を指定してください")
+    # Treat discovery outside the explicit targets separately from content checks.
+    duplicates = []
     if ".agents" in roots:
-        for extra in (".cursor", ".gemini/config", ".codex"):
-            if any((home / extra / "skills" / name).exists() for name in PREVIOUS):
-                roots.add(extra)
+        for alias in ("cursor-cli", "antigravity-native"):
+            extra = ROOTS[alias]
+            if extra in roots:
+                continue
+            try:
+                folder = checked_folder(home, extra)
+                for name in expected:
+                    path = folder / name
+                    if path.is_symlink() or path.exists():
+                        print(f"対象外（変更なし、更新には {alias} を指定）", path)
+            except (OSError, ValueError) as error:
+                print(f"対象外（未確認、変更なし） {error}")
+        folder = checked_folder(home, ".codex")
+        for name in expected:
+            path = folder / name
+            if path.is_symlink() or path.exists():
+                duplicates.append(path)
+        if duplicates and consolidate:
+            roots.add(".codex")
     plan = []
     # Process Codex only after the shared copy has been verified.
     for root in sorted(roots, key=lambda key: (key == ".codex", key)):
-        folder = home / root / "skills"
-        parent = home
-        for component in folder.relative_to(home).parts:
-            parent /= component
-            if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
-                raise ValueError(f"配置先のリンクまたはファイルを確認してください {parent}")
+        folder = checked_folder(home, root)
+        print("指定先" if root != ".codex" else "統合元", folder)
         for old in OLD_NAMES:
             if (folder / old).exists():
                 raise ValueError(f"旧名を検索先の外に退避してください {folder / old}")
@@ -125,6 +154,12 @@ def plan_install(home, editors, expected, consolidate):
             print(action, dest)
             if action != "一致":
                 plan.append((dest, current, action))
+    for path in duplicates:
+        shared = home / ".agents" / "skills" / path.name
+        print("重複" if shared.exists() else "配置すると重複", path, shared)
+    if duplicates and not consolidate:
+        print("変更を中止しました。共通版に統合する場合は --consolidate-codex を指定してください。")
+        return None
     return plan
 
 
@@ -175,6 +210,8 @@ def main(argv=None, *, home=None, source=SOURCE):
         args = parser.parse_args(argv)
         expected, files = read_pack(source)
         plan = plan_install(home or Path.home(), args.editors, expected, args.consolidate_codex)
+        if plan is None:
+            return 1
         if args.check:
             return int(bool(plan))
         if plan and not args.dry_run:
