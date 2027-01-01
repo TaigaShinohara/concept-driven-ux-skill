@@ -100,6 +100,72 @@ class Deployment(unittest.TestCase):
         self.call("shared", expected=2)
         self.assertTrue((old.parent / self.sample).is_symlink())
 
+    def test_codex_only_does_not_silently_create_duplicates(self):
+        folder = self.home / ".codex/skills"
+        shutil.copytree(install.SOURCE, folder)
+        for flags in (("--dry-run",), ("--check",), ()):
+            output = self.call("codex", "claude", *flags, expected=1)
+            self.assertIn("--consolidate-codex", output)
+            self.assertIn("重複", output)
+            self.assertFalse((self.home / ".agents").exists())
+            self.assertFalse((self.home / ".claude").exists())
+        self.assertEqual(install.snapshot(folder), install.snapshot(install.SOURCE))
+        self.call("codex", "--consolidate-codex")
+        self.call("codex", "--check")
+
+    def test_identical_codex_duplicate_is_not_clean(self):
+        self.call("shared")
+        self.duplicate()
+        out = self.call("codex", "--check", expected=1)
+        self.assertIn("一致", out)
+        self.assertIn("重複", out)
+        self.call("codex", expected=1)
+        self.assertFalse(list(self.home.rglob(".ux-pack-backup-*")))
+        self.assertEqual(
+            install.snapshot(self.home / ".codex/skills"), install.snapshot(install.SOURCE)
+        )
+
+    def test_partial_editor_copies_are_read_only_without_explicit_target(self):
+        for editor in ("cursor-cli", "antigravity-native"):
+            folder = self.home / install.ROOTS[editor] / "skills"
+            shutil.copytree(install.SOURCE / self.sample, folder / self.sample)
+            other = folder / self.sample / "local.txt"
+            other.write_bytes(b"local")
+            before = install.snapshot(folder)
+            self.assertIn(editor, self.call("codex"))
+            self.assertIn("対象外", self.call("codex", "--check"))
+            self.assertEqual(before, install.snapshot(folder))
+            self.call("codex", editor, expected=2)
+            self.assertEqual(before, install.snapshot(folder))
+
+    def test_upgrade_v1_and_restore_previous_content_if_consolidation_fails(self):
+        # Use a tiny synthetic prior release. The actual release hashes stay pinned.
+        original = {"SKILL.md": b"previous"}
+        old = self.home / ".agents/skills" / self.sample
+        old.mkdir(parents=True)
+        (old / "SKILL.md").write_bytes(original["SKILL.md"])
+        self.duplicate()
+        duplicate = self.home / ".codex/skills" / self.sample
+        rename = Path.rename
+
+        def fail_backup(path, target):
+            if path == duplicate:
+                raise OSError("simulated consolidation failure")
+            return rename(path, target)
+
+        with patch.dict(install.V1, {self.sample: install.fingerprint(original)}):
+            with patch.object(Path, "rename", fail_backup):
+                self.call("codex", "--consolidate-codex", expected=2)
+            self.assertEqual(install.snapshot(old), original)
+            self.assertEqual(install.snapshot(duplicate), original)
+            self.assertEqual(list(old.parent.iterdir()), [old])
+            self.call("codex", "--consolidate-codex")
+            self.call("codex", "--check")
+            self.assertFalse(duplicate.exists())
+            for root in (".agents", ".codex"):
+                (backup,) = (self.home / root).glob(".ux-pack-backup-*/" + self.sample)
+                self.assertEqual(install.snapshot(backup), original)
+
     def test_source_validation(self):
         dist = self.home.parent / "dist"
         shutil.copytree(install.SOURCE, dist / "skills")
